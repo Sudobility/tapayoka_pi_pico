@@ -21,7 +21,7 @@ from .control import (
 )
 from .eth_wallet import _hex, _random_bytes
 from .kiosk_state import generate_deep_link, update_kiosk_state
-from .pin_mapping import logical_pin_to_gpio, map_signals
+from .pin_mapping import logical_pin_to_gpio, map_signals, MAX_LOGICAL_PIN
 
 # Seconds to wait for the app's DISCONNECTED ack during a graceful teardown.
 _DISCONNECT_ACK_SECONDS = 0.25
@@ -64,6 +64,7 @@ class TapayokaPicoWs:
             int(time.time()),
             _hex(_random_bytes(16)),
         )
+        data["logicalPinCount"] = MAX_LOGICAL_PIN
         return {"data": data, "signing": self._wallet.sign_response(data)}
 
     def _show_running(self, cmd_env):
@@ -250,7 +251,7 @@ class TapayokaPicoWs:
                                    qr_url=self._deep_link, message="Scan to connect")
                 if self._relay.is_active and not self._relay.is_sequence_running:
                     print("[WS] Safety deactivation on disconnect")
-                    self._relay.deactivate()
+                    self._relay.safety_off()
 
     def start(self, host="0.0.0.0", port=8765):
         print("[WS] Starting WebSocket peripheral on ws://{}:{}".format(host, port))

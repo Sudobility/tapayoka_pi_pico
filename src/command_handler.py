@@ -75,6 +75,22 @@ class CommandHandler:
         seconds = data.get("seconds", 0)
         offering_type = data.get("offeringType", "TRIGGER")
 
+        # Press-and-hold device test: HOLD energizes a single pin with no
+        # auto-off; RELEASE (touch-up) or a BLE disconnect turns it off.
+        if offering_type == "HOLD":
+            gpio = self._test_pin(data.get("pinNumber"))
+            if gpio is None:
+                return {"status": "ERROR", "message": "Invalid pin"}
+            self._relay.hold(gpio)
+            return {"status": "OK", "message": "Pin held"}
+
+        if offering_type == "RELEASE":
+            gpio = self._test_pin(data.get("pinNumber"))
+            if gpio is None:
+                return {"status": "ERROR", "message": "Invalid pin"}
+            self._relay.release(gpio)
+            return {"status": "OK", "message": "Pin released"}
+
         if offering_type == "FIXED" and data.get("signals"):
             signals = validate_signals(data.get("signals"))
             if signals is None:
@@ -94,6 +110,18 @@ class CommandHandler:
         pin = self._timed_pin(data.get("signals"))
         self._relay.activate(duration_seconds=seconds, pin=pin)
         return {"status": "OK", "message": "Activated for {}s".format(seconds)}
+
+    @staticmethod
+    def _test_pin(pin):
+        """Validate a HOLD/RELEASE logical pin and map it to a physical GPIO."""
+        if not isinstance(pin, int) or isinstance(pin, bool):
+            return None
+        if pin < MIN_BCM_PIN or pin > MAX_BCM_PIN:
+            return None
+        try:
+            return logical_pin_to_gpio(pin)
+        except ValueError:
+            return None
 
     @staticmethod
     def _timed_pin(signals):

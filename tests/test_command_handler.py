@@ -122,3 +122,37 @@ class TestHandle:
 
     def test_unknown_command(self, handler):
         assert handler.handle({"command": "BOGUS"})["status"] == "ERROR"
+
+
+class TestHoldRelease:
+    def test_hold_then_release(self, handler, monkeypatch):
+        server = Account.create()
+        handler.handle(_setup(server))
+        held, released = [], []
+        monkeypatch.setattr(handler._relay, "hold", lambda pin: held.append(pin))
+        monkeypatch.setattr(handler._relay, "release", lambda pin: released.append(pin))
+
+        down = handler.handle(_execute(server, {"offeringType": "HOLD", "pinNumber": 1,
+                                                "nonce": "n1", "exp": 9999999999}))
+        assert down["status"] == "OK"
+        assert held == [logical_pin_to_gpio(1)]
+
+        up = handler.handle(_execute(server, {"offeringType": "RELEASE", "pinNumber": 1,
+                                              "nonce": "n2", "exp": 9999999999}))
+        assert up["status"] == "OK"
+        assert released == [logical_pin_to_gpio(1)]
+
+    def test_hold_invalid_pin(self, handler):
+        server = Account.create()
+        handler.handle(_setup(server))
+        resp = handler.handle(_execute(server, {"offeringType": "HOLD", "pinNumber": 999,
+                                                "nonce": "n", "exp": 9999999999}))
+        assert resp["status"] == "ERROR"
+
+    def test_hold_requires_server_signature(self, handler):
+        server = Account.create()
+        handler.handle(_setup(server))
+        other = Account.create()
+        resp = handler.handle(_execute(other, {"offeringType": "HOLD", "pinNumber": 1,
+                                               "nonce": "n", "exp": 9999999999}))
+        assert resp["status"] == "UNAUTHORIZED"

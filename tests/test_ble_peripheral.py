@@ -72,6 +72,9 @@ def test_device_info_envelope_recovers_to_device(ble):
     # The envelope advertises the device's chunk size so the app sizes its
     # writes to us; default when no connection MTU is known.
     assert decoded["maxDataSize"] == 180
+    # The board's logical pin count lets a UI render exactly this board's pins.
+    from src.pin_mapping import MAX_LOGICAL_PIN
+    assert decoded["logicalPinCount"] == MAX_LOGICAL_PIN
 
 
 def test_device_info_reports_requested_max_data_size(ble):

@@ -22,6 +22,7 @@ from .control import (
     make_disconnected, make_pong,
 )
 from .ble_framing import frame_message, MessageReassembler, DEFAULT_FRAME_PAYLOAD
+from .pin_mapping import MAX_LOGICAL_PIN
 from .eth_wallet import _hex, _random_bytes
 from .clock import set_utc_from_unix
 from tapayoka_pi_core import build_device_info_data
@@ -70,6 +71,7 @@ class TapayokaPicoBle:
             _hex(_random_bytes(16)),
         )
         data["maxDataSize"] = max_data_size
+        data["logicalPinCount"] = MAX_LOGICAL_PIN
         return self._wallet.sign_response(data)
 
     def _frame_payload(self, connection):
@@ -191,7 +193,7 @@ class TapayokaPicoBle:
 
                 print("[BLE] Disconnected")
                 if self._relay.is_active and not self._relay.is_sequence_running:
-                    self._relay.deactivate()
+                    self._relay.safety_off()
             except Exception as e:
                 print("[BLE] Error:", e)
                 await asyncio.sleep(1)
